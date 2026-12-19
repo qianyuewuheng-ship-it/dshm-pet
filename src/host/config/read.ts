@@ -36,6 +36,30 @@ interface PetFileEntry {
   path: string;
 }
 
+/**
+ * DSHM 大屏形态（PC / 2in1 / 平板）的「开箱即显」默认：宠物默认落在桌面原生窗口。
+ *
+ * 只调整**内置默认层**，不碰用户配置：main-config.jsonc 或宠物文件里显式写过的
+ * display 永远优先（mergePet 的 petEnum 以用户层为准）。手持形态仍沿用仓库里的 both，
+ * 因为手机上没有桌面窗口，both 才能保证 APP 内浮层可见。
+ *
+ * 用 DSHM_DEVICE_FORM 而不是 process.platform：DSHM 三端共用 ohos 平台号，
+ * 真正的形态差异由宿主在启动时写进该环境变量。
+ */
+function dshmDisplayBase(base: Record<string, unknown>): Record<string, unknown> {
+  const form = String(process.env.DSHM_DEVICE_FORM ?? '').toLowerCase();
+  const largeScreen = form === 'desktop' || form === '2in1' || form === 'tablet';
+  if (!largeScreen) return base;
+  const pets = base.pets;
+  if (!Array.isArray(pets)) return base;
+  return {
+    ...base,
+    pets: pets.map((pet) =>
+      pet && typeof pet === 'object' ? { ...(pet as Record<string, unknown>), display: 'desktop' } : pet,
+    ),
+  };
+}
+
 /** 扫描 pet/ 目录：<名>-config.(json|jsonc) → 条目（按文件名排序） */
 function scanPetFiles(petDir: string): PetFileEntry[] {
   let entries;
@@ -71,7 +95,8 @@ export function readPetConfigEntry(
  * 每个条目都是原文件结构且字段已填满，消费端直接读；每次调用重新读文件，改配置即刻生效。
  */
 export function readAllConfig(paths: ConfigPaths): Record<string, Record<string, unknown>> {
-  const base = readJsonc(paths.defaultFile);
+  const bundled = readJsonc(paths.defaultFile);
+  const base = bundled ? dshmDisplayBase(bundled) : bundled;
   if (!base) throw new Error('dsh-pet: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
   const basePets = Array.isArray(base.pets) ? (base.pets as Record<string, unknown>[]) : [];
   const seenIds = new Set<string>();
@@ -109,7 +134,8 @@ export function readAllConfig(paths: ConfigPaths): Record<string, Record<string,
  * @throws {Error} 内置默认缺失或解析失败（安装损坏）。
  */
 export function readDefaultConfig(paths: ConfigPaths): Record<string, unknown> {
-  const base = readJsonc(paths.defaultFile);
+  const bundled = readJsonc(paths.defaultFile);
+  const base = bundled ? dshmDisplayBase(bundled) : bundled;
   if (!base) throw new Error('dsh-pet: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
   return base;
 }
