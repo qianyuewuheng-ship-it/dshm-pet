@@ -77,4 +77,39 @@ describe('readDefaultConfig', () => {
       assert.throws(() => readDefaultConfig(paths), /内置默认配置缺失/);
     });
   });
+
+  test('DSHM 大屏形态：内置默认 display 改为 desktop，用户层显式值仍优先', () => {
+    const previous = process.env.DSHM_DEVICE_FORM;
+    try {
+      process.env.DSHM_DEVICE_FORM = 'desktop';
+      withPaths((paths) => {
+        writeFileSync(paths.defaultFile, JSON.stringify(BASE));
+        const defaults = readDefaultConfig(paths);
+        assert.equal((defaults.pets as { display: string }[])[0].display, 'desktop');
+        const merged = readAllConfig(paths);
+        assert.equal((merged.main.pets as { display: string }[])[0].display, 'desktop');
+        // 用户显式写 web：内置默认不能压过去
+        writeFileSync(paths.userFile, JSON.stringify({ pets: [{ id: 'main', display: 'web' }] }));
+        const overridden = readAllConfig(paths);
+        assert.equal((overridden.main.pets as { display: string }[])[0].display, 'web');
+      });
+    } finally {
+      if (previous === undefined) delete process.env.DSHM_DEVICE_FORM;
+      else process.env.DSHM_DEVICE_FORM = previous;
+    }
+  });
+
+  test('手持形态保持仓库默认 display，不强制桌面', () => {
+    const previous = process.env.DSHM_DEVICE_FORM;
+    try {
+      process.env.DSHM_DEVICE_FORM = 'phone';
+      withPaths((paths) => {
+        writeFileSync(paths.defaultFile, JSON.stringify(BASE));
+        assert.equal((readDefaultConfig(paths).pets as { display: string }[])[0].display, 'web');
+      });
+    } finally {
+      if (previous === undefined) delete process.env.DSHM_DEVICE_FORM;
+      else process.env.DSHM_DEVICE_FORM = previous;
+    }
+  });
 });
