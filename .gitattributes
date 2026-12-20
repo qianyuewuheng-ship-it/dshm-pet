@@ -1,0 +1,25 @@
+# DSHM 插件市场用 GitHub 源码归档（codeload tar.gz）安装插件。
+# 归档只需要运行时代码与配置：
+#   - 大素材由 npm 别名依赖 dshm-pet-assets（= dsh-pet@0.4.14）供应；
+#   - 源码、测试与开发配置留在仓库里，但不进安装归档（否则一次安装要拉整仓）。
+# 注意：只有 clone / 其他开发流程仍能看到这些文件；`git archive` 与 codeload 会跳过它们。
+.gitattributes export-ignore
+assets/preview/ export-ignore
+assets/webm/ export-ignore
+assets/memes/ export-ignore
+assets/fonts/ export-ignore
+assets/pic/ export-ignore
+assets/sound/ export-ignore
+assets/main-character.png export-ignore
+src/ export-ignore
+pnpm-lock.yaml export-ignore
+pnpm-workspace.yaml export-ignore
+tsconfig.json export-ignore
+tsconfig.test.json export-ignore
+tsconfig.types.json export-ignore
+tsdown.config.mjs export-ignore
+eslint.config.js export-ignore
+eslint.runtime.config.js export-ignore
+.prettierignore export-ignore
+.prettierrc.json export-ignore
+electron-builder.yml export-ignore

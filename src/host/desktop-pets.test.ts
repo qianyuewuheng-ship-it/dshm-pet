@@ -5,7 +5,7 @@
  * 读不出来按「没有桌面宠物、仍要托盘」降级且不抛；判定日志含宠物数与结论。
  * 用真实临时配置文件驱动 readAllConfig，不 mock 配置层。
  */
-import { describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,15 @@ import { join } from 'node:path';
 
 import { createDesktopPets } from './plugin/desktop/pets.ts';
 import type { ConfigPaths } from './config.ts';
+
+// 这些用例用临时 defaultFile 直接驱动 display；DSHM 大屏默认层会把内置默认改成 desktop，
+// 运行环境带着 DSHM_DEVICE_FORM=desktop 时会把夹具里的 web 顶掉。这里临时清掉，套件结束还原。
+const savedDeviceForm = process.env.DSHM_DEVICE_FORM;
+delete process.env.DSHM_DEVICE_FORM;
+after(() => {
+  if (savedDeviceForm === undefined) delete process.env.DSHM_DEVICE_FORM;
+  else process.env.DSHM_DEVICE_FORM = savedDeviceForm;
+});
 
 /** 最小可用配置：整段 animations 必须合法（合并是整段替换/整段回退）。 */
 const baseConfig = (display: string, trayEnabled = true) => ({

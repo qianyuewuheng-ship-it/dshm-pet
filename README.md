@@ -43,13 +43,17 @@ DSHM（DeepSeek Harness Mobile / DSHM）专属桌宠插件：基于 [PC2005-clou
 
 ## 版本与兼容
 
-- 插件版本：`0.4.14-dshm.1`（基于上游 `dsh-pet@0.4.14`）。
+- 插件版本：`0.4.14-dshm.2`（基于上游 `dsh-pet@0.4.14`）。
 - 需要 DSHM 侧带原生宠物窗口（PetAbility）的版本；本仓库只提供 DSH 插件，不修改 DSHM 应用。
 - 支持的 DSH 版本在 `package.json` 的 `dsh.compatibility.dshReleases` 中声明；当前开发与适配目标是 DSH `0.3.0-rc.2` / DSHM core `0.3.0-rc.2+dshm.40`。
 
 ## 与上游的差异
 
 - 包名由 `dsh-pet` 改为 `dshm-pet`；Cordis patch 与浏览器模块 id 同步改为 `dshm-pet`。
+- 大素材（`webm` / 字体 / 表情包 / 音效）改由 npm 别名依赖 `dshm-pet-assets`（`npm:dsh-pet@0.4.14`）供应：
+  GitHub 归档用 `.gitattributes export-ignore` 跳过这些素材与开发文件，安装时只下载约 2MB 运行时代码，
+  素材从 npm 镜像直接下载。这样从 DSHM 插件市场安装不会再因为 codeload 限速而卡住。
+  仓库里仍保留完整素材供开发使用；宿主经由 `src/host/paths.ts` 的 `PACKAGE_ROOT_ASSETS` 统一解析素材根。
 - 新增 `src/host/plugin/dshm-native.ts`：在 DSHM 上设置同进程模式、注册匿名 `/dsh-pet-native` 资源路由、改写 helper HTML，并注入宿主令牌引导脚本与实时事件流。
 - `/dsh-pet-7340` 支持从 `<DSH_HOME>/host-ready.json` 读取令牌，允许 DSHM 原生 PetAbility 的 `?token=` 请求；同时保留 DSH 页面 Cookie 鉴权。
 - `runtime/electron-helper/renderer.js` 支持原生 WebView 的隐藏/显示、配置轮询、SSE 推送和 `window.petBridge.reload()`，不再用 `window.close()` 响应“仅 APP 内显示”。

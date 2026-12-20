@@ -6,7 +6,7 @@
  * @module dsh-pet/src/host/routes/assets
  */
 import { join } from 'node:path';
-import { PACKAGE_ROOT } from '../paths.ts';
+import { PACKAGE_ROOT, PACKAGE_ROOT_ASSETS } from '../paths.ts';
 import { MIME, resolveAsset, resolveExisting } from '../http.ts';
 import { isValidPetId } from '../config.ts';
 import { petAvatarFile } from '../pet-avatar.ts';
@@ -48,7 +48,7 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
   }
 
   if (scope === 'font') {
-    const fontRoot = join(PACKAGE_ROOT, 'assets', 'fonts');
+    const fontRoot = join(PACKAGE_ROOT_ASSETS, 'fonts');
     const fontFile = resolveExisting(fontRoot, restParts.join('/'));
     if (fontFile === undefined) return { kind: 'text', status: 404, body: 'dsh-pet: font not found' };
     const ext = fontFile.slice(fontFile.lastIndexOf('.')).toLowerCase();
@@ -83,7 +83,7 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
     const picRel = restParts.join('/');
     // 两层同一道守卫：resolveExisting 只放行根目录内的相对路径，用户层不额外开口子
     const picFile =
-      resolveExisting(join(userRoot, 'pic'), picRel) ?? resolveExisting(join(PACKAGE_ROOT, 'assets', 'pic'), picRel);
+      resolveExisting(join(userRoot, 'pic'), picRel) ?? resolveExisting(join(PACKAGE_ROOT_ASSETS, 'pic'), picRel);
     if (picFile === undefined) return { kind: 'text', status: 404, body: 'dsh-pet: pic not found' };
     const ext = picFile.slice(picFile.lastIndexOf('.')).toLowerCase();
     return { kind: 'file', file: picFile, contentType: MIME[ext] ?? 'application/octet-stream' };
@@ -92,7 +92,7 @@ export async function handleAssetsRoutes(deps: PetRouteDeps, input: RouteInput):
   // 点击音效：/dsh-pet-7340/sound/<file> → 包内 assets/sound（当前只有 click-duck.wav）。
   // 与 font 同一种扁平形式（<scope>/<file>）：只有包内一份，不做用户目录覆盖。
   if (scope === 'sound') {
-    const soundRoot = join(PACKAGE_ROOT, 'assets', 'sound');
+    const soundRoot = join(PACKAGE_ROOT_ASSETS, 'sound');
     const soundFile = resolveExisting(soundRoot, restParts.join('/'));
     if (soundFile === undefined) return { kind: 'text', status: 404, body: 'dsh-pet: sound not found' };
     const ext = soundFile.slice(soundFile.lastIndexOf('.')).toLowerCase();

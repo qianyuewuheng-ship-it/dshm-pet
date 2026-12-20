@@ -6,15 +6,14 @@
  * 不生成图片：只交付「什么叫像这只角色」，出图与计费都在调用方。
  * @module dsh-pet/src/host/routes/character
  */
-import { join } from 'node:path';
 import { isValidPetId } from '../config.ts';
 import { MIME, resolveExisting } from '../http.ts';
-import { PACKAGE_ROOT } from '../paths.ts';
+import { PACKAGE_ROOT_ASSETS } from '../paths.ts';
 import type { PetRouteDeps, RouteInput } from './types.ts';
 import type { RouteResult } from '../http.ts';
 
-/** 包内 assets 根：角色图按 `<素材根>-character.<ext>` 平铺在这里，与 `logo.png` 同层。 */
-const PACKAGE_ASSETS_DIR = join(PACKAGE_ROOT, 'assets');
+/** 运行素材根：角色图按 `<素材根>-character.<ext>` 平铺在这里（内置角色来自素材包）。 */
+const PACKAGE_ASSETS_DIR = PACKAGE_ROOT_ASSETS;
 
 /** 探测顺序：正常只有一份，顺序只影响多份并存时取哪一份。 */
 const CHARACTER_EXTS: readonly string[] = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];

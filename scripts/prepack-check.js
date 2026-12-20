@@ -92,14 +92,21 @@ for (const f of required) {
   existsSync(join(ROOT, f)) ? ok(`exists ${f}`) : fail(`missing ${f}`);
 }
 
+// 大素材由依赖里的 npm 别名包供应（package.json dependencies.dshm-pet-assets = npm:dsh-pet@...）。
+// 已安装时优先看别名包（发布形态）；源码 checkout 还没装依赖时回退看本仓库 assets。
+const assetPackageRoot = join(ROOT, 'node_modules', 'dshm-pet-assets');
+const assetRoot = existsSync(join(assetPackageRoot, 'assets'))
+  ? join(assetPackageRoot, 'assets')
+  : join(ROOT, 'assets');
+
 // 待机动画是播放链的起点，缺了宠物立不起来；浏览器与桌面 Helper 共用这一份 webm。
-const idleWebm = join(ROOT, 'assets', 'webm', '待机呼吸休闲.webm');
+const idleWebm = join(assetRoot, 'webm', '待机呼吸休闲.webm');
 existsSync(idleWebm) ? ok('idle webm present') : fail('missing 待机呼吸休闲.webm thumb');
 
 // 原始母版（1200×1200）体积超限，应放 GitHub Releases，不进 npm 包。
 // assets/ 根下若有 .webm 就是原始母版，播放素材在 assets/webm|mov 子目录。
 const originals = [];
-const assetsRoot = join(ROOT, 'assets');
+const assetsRoot = assetRoot;
 for (const name of readdirSync(assetsRoot)) {
   if (name.endsWith('.webm')) originals.push(name);
 }
@@ -123,15 +130,23 @@ else fail('package.json missing dsh.bundle.patch');
 if (pkg.dsh?.client?.platform === 'web') ok('dsh.client.web declared');
 else fail('package.json missing dsh.client platform web');
 
-// 配图功能只读包内 assets/memes，漏发即整体失效。
-// scripts/prepare.js 每次发布都用硬编码白名单覆盖 package.json 的 files，
-// 只在 package.json 里加一行是无效的，故这里显式断言，防止再次静默漏发。
-const memesDir = join(ROOT, 'assets', 'memes');
-if (Array.isArray(pkg.files) && pkg.files.includes('assets/memes')) ok('files includes assets/memes');
-else fail('package.json files must include assets/memes (meme images would not ship)');
+// 大素材不再随本包发；发布前确认 npm 别名依赖仍在，装出来的包才能拿到 webm/字体/表情包/音效。
+const assetDep = pkg.dependencies?.['dshm-pet-assets'];
+if (typeof assetDep === 'string' && /^npm:dsh-pet@/.test(assetDep)) {
+  ok('dshm-pet-assets dependency declared');
+} else {
+  fail('package.json must depend on dshm-pet-assets = npm:dsh-pet@<version> for bundled assets');
+}
+if (Array.isArray(pkg.files) && pkg.files.includes('assets/config.jsonc')) ok('files includes assets/config.jsonc');
+else fail('package.json files must include assets/config.jsonc');
+if (Array.isArray(pkg.files) && pkg.files.includes('assets/logo.png')) ok('files includes assets/logo.png');
+else fail('package.json files must include assets/logo.png');
+
+// 配图功能读取素材包里的 assets/memes；图片存在才验配置键对齐。
+const memesDir = join(assetRoot, 'memes');
 const memePngs = existsSync(memesDir) ? readdirSync(memesDir).filter((n) => n.endsWith('.png')) : [];
 if (memePngs.length > 0) ok(`meme images present (${memePngs.length} png)`);
-else fail('no png in assets/memes (whisper/chat 配图会整体失效)');
+else fail('no png in dshm-pet-assets assets/memes (whisper/chat 配图会整体失效)');
 // memes 键 ↔ 图片文件对齐：缺图条目会被 host 静默剔除（设计如此，不阻断发布），
 // 但数字对不上值得发布前看一眼，故只提示
 try {
@@ -151,11 +166,9 @@ try {
   console.log(`[prepack-check] note: 跳过 memes 键对齐核对（config.jsonc 解析失败：${e.message}）`);
 }
 
-// 角色参考图：/character 的包内兜底只读这张图，漏发则第三方拿不到任何官方参考图。
-// 与 memes 同一类问题——prepare.js 的白名单才是真源，这里显式断言防止再次静默漏发。
-const characterFile = 'assets/main-character.png';
-if (Array.isArray(pkg.files) && pkg.files.includes(characterFile)) ok(`files includes ${characterFile}`);
-else fail(`package.json files must include ${characterFile} (character reference would not ship)`);
+// 角色参考图由素材包兜底，这里确认它确实在（与 idle webm 同一判据）。
+const characterFile = join(assetRoot, 'main-character.png');
+existsSync(characterFile) ? ok('character reference image present') : fail('missing main-character.png asset');
 
 // 估算将进包的总大小：跳过 node_modules、.git、脚本、母版目录与 preview，
 // 另不计 sourcemap 与 npm pack 遗留的 tarball。

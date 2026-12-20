@@ -7,7 +7,7 @@
  */
 import { join } from 'node:path';
 import { ROUTE_SEGMENT } from '../../../shared/constants.ts';
-import { PACKAGE_ROOT } from '../../paths.ts';
+import { PACKAGE_ROOT_ASSETS } from '../../paths.ts';
 import { isDesktopHost } from '../../host-shape.ts';
 import type { DesktopHelperDeps } from './types.ts';
 import type { DesktopPets } from './pets.ts';
@@ -234,7 +234,7 @@ export function createDesktopSpawn(deps: DesktopSpawnInput) {
 
   const animSubdirFor = (ext: string): string => (ext === '.mov' ? 'mov' : 'webm');
 
-  const assetRootFor = (ext: string): string => join(PACKAGE_ROOT, 'assets', animSubdirFor(ext));
+  const assetRootFor = (ext: string): string => join(PACKAGE_ROOT_ASSETS, animSubdirFor(ext));
 
   const userRootFor = (ext: string): string => join(thumbUserRoot, animSubdirFor(ext));
 

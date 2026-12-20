@@ -49,21 +49,13 @@ const pkg = JSON.parse(readFileSync(PKG, 'utf8'));
 const keep = [
   'lib',
   'src',
-  'assets/webm',
   'runtime/electron-helper',
-  'assets/fonts',
-  'assets/pic',
-  // 表情包：宿主半侧只从包内 assets/memes 读图，并与配置的 memes 键配对，漏掉即配图功能整体失效。
-  // 本数组每次发布都覆盖 package.json 的 files，所以必须加在这里，只在 package.json 里加一行无效。
-  'assets/memes',
-  // 点击音效：宿主半侧的 /sound 路由只读包内这一份，漏掉则点击静音；同 memes，必须加在本数组。
-  'assets/sound',
+  // 大素材（webm / 字体 / 表情包 / 音效）不随本包发布：它们由依赖里的 npm 别名
+  // dshm-pet-assets（= dsh-pet@0.4.14）供应，避免市场从 GitHub 安装时拉整仓 70MB 素材。
+  // 这里只保留配置与图标；运行素材根的解析见 src/host/paths.ts。
   'assets/config.jsonc',
   // 插件图标：package.json 顶层 icon 指向这张图；缺图时读取方 dsh-app-boot 的 iconOf 会抛错、退回默认插画。
   'assets/logo.png',
-  // 角色参考图：/character 的包内兜底只读 `<素材根>-character.<ext>`，漏发则第三方拿不到官方参考图。
-  // 新增内置角色时在这里补一行（文件名里的素材根跟着角色走）。
-  'assets/main-character.png',
   'scripts/ensure-electron.mjs',
   'cordis.patch.yml',
 ];
