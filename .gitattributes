@@ -12,6 +12,12 @@ assets/pic/ export-ignore
 assets/sound/ export-ignore
 assets/main-character.png export-ignore
 src/ export-ignore
+# 独立模式/Electron 入口与类型声明只用于开发与桌面发行；DSHM 市场安装只加载
+# lib/index.js（宿主）与 lib/client.js（页面），其余入口不必进安装归档。
+lib/app.js export-ignore
+lib/standalone.js export-ignore
+lib/chat-panel.js export-ignore
+lib/types/ export-ignore
 pnpm-lock.yaml export-ignore
 pnpm-workspace.yaml export-ignore
 tsconfig.json export-ignore
