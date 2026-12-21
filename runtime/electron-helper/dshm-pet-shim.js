@@ -10,19 +10,38 @@
   // displayX/displayY（屏幕坐标系，与窗口位置无关）；其次取子窗实际 windowRect +
   // clientX；最后才回退 window.screenX。
   var originCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
-  function nativeScreenPoint() {
+  var pointCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+  function nativeScreenPoint(ev) {
+    if (pointCache && ev && typeof ev === 'object') {
+      var pc = pointCache.get(ev);
+      if (pc !== undefined) return pc;
+    }
+    var res = null;
     try {
-      if (!native || typeof native.getNativePointer !== 'function') return null;
-      var raw = String(native.getNativePointer() || '');
-      if (!raw) return null;
-      var p = raw.split(',');
-      var nx = Number(p[0]), ny = Number(p[1]), nc = Number(p[2]);
-      if (isFinite(nx) && isFinite(ny) && nc > 0) {
-        var d = window.devicePixelRatio || 1;
-        return { x: nx * d, y: ny * d };
+      // 原生侧 onTouch 通过 runJavaScript 推送到页面全局变量（异步、零同步桥开销）
+      var pushed = globalThis.__DSHM_PET_POINTER__;
+      if (pushed && isFinite(Number(pushed[0])) && isFinite(Number(pushed[1])) && Number(pushed[2]) > 0) {
+        var d0 = window.devicePixelRatio || 1;
+        res = { x: Number(pushed[0]) * d0, y: Number(pushed[1]) * d0 };
       }
     } catch (e) { }
-    return null;
+    if (res === null) {
+      try {
+        if (native && typeof native.getNativePointer === 'function') {
+          var raw = String(native.getNativePointer() || '');
+          if (raw) {
+            var p = raw.split(',');
+            var nx = Number(p[0]), ny = Number(p[1]), nc = Number(p[2]);
+            if (isFinite(nx) && isFinite(ny) && nc > 0) {
+              var d = window.devicePixelRatio || 1;
+              res = { x: nx * d, y: ny * d };
+            }
+          }
+        }
+      } catch (e) { }
+    }
+    if (pointCache && ev && typeof ev === 'object') pointCache.set(ev, res);
+    return res;
   }
   function eventWinOrigin(ev) {
     try {
@@ -52,7 +71,7 @@
           configurable: true,
           get: function () {
             try {
-              var ns = nativeScreenPoint();
+              var ns = nativeScreenPoint(this);
               if (ns) { return ns.x; }
             } catch (e) { }
             try {
@@ -73,7 +92,7 @@
           configurable: true,
           get: function () {
             try {
-              var ns = nativeScreenPoint();
+              var ns = nativeScreenPoint(this);
               if (ns) { return ns.y; }
             } catch (e) { }
             try {
@@ -97,13 +116,8 @@
   // ArkWeb 下 WebM 的「透明」底色实测 alpha=1/255，浅色背景上会显出淡灰矩形（插件
   // PET_ALPHA_FIX_ENABLED 默认关闭）。这里强制挂 pet-alpha-fix 类，启用 index.html
   // 里的 SVG 滤镜把 alpha 扣掉 1/255 精确归零。
-  function enableAlphaFix() {
-    try {
-      document.documentElement.classList.add('pet-alpha-fix');
-    } catch (e) {}
-  }
-  if (document.readyState !== 'loading') enableAlphaFix();
-  else document.addEventListener('DOMContentLoaded', enableAlphaFix);
+  // 插件 PET_ALPHA_FIX_ENABLED 默认关闭：SVG 滤镜每帧按视频尺寸重算会掉帧，
+  // 那 1/255 的底色在浅色背景上几乎不可见，这里不再强制开启。
 
   // JD-018：触摸拖拽被 Chromium 的默认 touch-action 滚动判定吃掉；补一行覆盖。
   function installTouchCss() {
@@ -228,19 +242,26 @@
       if (uiUnion.r > right) right = uiUnion.r;
       if (uiUnion.b > bottom) bottom = uiUnion.b;
     }
-    left = Math.round(left - PAD);
-    top = Math.round(top - PAD);
-    var tw = Math.round(right - left + PAD);
-    var th = Math.round(bottom - top + PAD);
+    left = Math.floor(left - PAD);
+    top = Math.floor(top - PAD);
+    // 尺寸按 4px 网格向上取整：right-left 的小数部分每帧都在变，直接 round 会让窗口宽高
+    // 在 ±1px 间抖动，每帧都触发「清掩码 + resize + 重挂 4px 边框掩码」（每次重建几百 KB
+    // 的 alpha 数组），拖动时表现为一顿一顿。量化后尺寸在拖动期间恒定，只在气泡/菜单出现时跳变。
+    var tw = Math.ceil((right - left + PAD) / 4) * 4;
+    var th = Math.ceil((bottom - top + PAD) / 4) * 4;
     if (
       !applied ||
       Math.abs(applied.x - left) > 1 ||
       Math.abs(applied.y - top) > 1 ||
-      Math.abs(applied.w - tw) > 1 ||
-      Math.abs(applied.h - th) > 1
+      applied.w !== tw ||
+      applied.h !== th
     ) {
       applied = { x: left, y: top, w: tw, h: th };
-      native.setBounds(left, top, tw, th, args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11]);
+      if (typeof native.setBoundsAsync === 'function') {
+        native.setBoundsAsync(left, top, tw, th, args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11]);
+      } else {
+        native.setBounds(left, top, tw, th, args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11]);
+      }
     }
     var root = document.getElementById('root');
     if (root) {
